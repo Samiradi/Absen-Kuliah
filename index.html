@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jurnal Kuliah</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --subtext: #64748b;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 80px; }
+
+        /* --- Header --- */
+        .app-header {
+            background: var(--primary); color: white; padding: 20px;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+        }
+        .header-top { display: flex; align-items: center; justify-content: space-between; }
+        .app-title { margin: 0; font-size: 1.2rem; font-weight: 700; }
+        .app-subtitle { font-size: 0.85rem; opacity: 0.9; margin-top: 5px; }
+        .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+
+        /* --- Views --- */
+        .view { display: none; padding: 20px; animation: fadeIn 0.3s; }
+        .view.active { display: block; }
+
+        /* --- Login View --- */
+        .view-login {
+            display: none; height: 100vh; flex-direction: column; align-items: center; justify-content: center; 
+            padding: 20px; background: var(--bg); position: fixed; top: 0; left: 0; width: 100%; z-index: 999;
+        }
+        .login-box {
+            background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
+            width: 100%; max-width: 350px; text-align: center;
+        }
+
+        /* --- Dashboard --- */
+        .summary-card {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white; padding: 20px; border-radius: 16px; margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+        }
+
+        /* --- Kalender Grid 1 Bulan --- */
+        .section-title { margin: 0 0 10px 0; font-size: 1rem; }
+        .calendar-container { 
+            background: var(--card); padding: 15px; border-radius: 16px; 
+            border: 1px solid var(--border); margin-bottom: 20px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02); 
+        }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: 700; }
+        .cal-nav { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: bold; transition: 0.2s;}
+        .cal-nav:active { background: #e2e8f0; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .cal-day-name { font-size: 0.75rem; font-weight: 600; color: var(--subtext); margin-bottom: 5px; text-transform: uppercase; }
+        .cal-cell { padding: 8px 0; border-radius: 8px; font-size: 0.95rem; cursor: pointer; transition: 0.2s; border: 1px solid transparent; }
+        .cal-cell.active { background: var(--primary); color: white; font-weight: bold; box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3); }
+        .cal-cell.today { border-color: var(--primary); color: var(--primary); font-weight: bold; }
+        .cal-cell.dim { color: transparent; pointer-events: none; }
+
+        /* --- Course & Detail --- */
+        .course-grid { display: grid; gap: 15px; }
+        .course-card {
+            background: var(--card); padding: 20px; border-radius: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid var(--border);
+            position: relative; transition: transform 0.1s; cursor: pointer;
+        }
+        .course-card:active { transform: scale(0.98); }
+        .c-name { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+        .c-lecturer { font-size: 0.85rem; color: var(--subtext); display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+        .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; background: var(--success); transition: width 0.3s; }
+
+        /* --- Detail List --- */
+        .meeting-card {
+            background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 12px;
+            border-left: 5px solid var(--subtext); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
+        .meeting-card.status-Hadir { border-left-color: var(--success); }
+        .meeting-card.status-Sakit { border-left-color: var(--warning); }
+        .meeting-card.status-Izin { border-left-color: var(--primary); }
+        .meeting-card.status-Bolos { border-left-color: var(--danger); }
+
+        .m-content { flex: 1; margin-right: 10px; }
+        .m-date { font-size: 0.75rem; color: var(--subtext); font-weight: 600; text-transform: uppercase; }
+        .m-title { font-size: 1rem; font-weight: 600; margin: 4px 0; }
+        .m-topic { font-size: 0.85rem; color: #475569; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        
+        .m-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .status-pill { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; background: #f1f5f9; color: #64748b; margin-bottom: 5px;}
+        .status-Hadir { background: #dcfce7; color: #166534; }
+        .status-Sakit { background: #fef3c7; color: #b45309; }
+        .status-Bolos { background: #fee2e2; color: #991b1b; }
+
+        .action-btn-group { display: flex; gap: 5px; }
+        .btn-icon { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: white; display: flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; }
+        .btn-edit { color: var(--primary); border-color: #e0e7ff; background: #eef2ff; }
+        .btn-delete { color: var(--danger); border-color: #fee2e2; background: #fef2f2; }
+
+        /* --- Task List --- */
+        .task-grid { display: grid; gap: 10px; }
+        .task-card {
+            background: var(--card); padding: 15px; border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px; transition: 0.2s;
+        }
+        .task-card.done { opacity: 0.6; background: #f8fafc; }
+        .task-card.done .t-title { text-decoration: line-through; color: var(--subtext); }
+        .checkbox-custom {
+            width: 24px; height: 24px; border: 2px solid var(--primary); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+            background: white; color: transparent; transition: 0.2s; font-size: 14px;
+        }
+        .task-card.done .checkbox-custom { background: var(--primary); color: white; border-color: var(--primary); }
+        .t-content { flex: 1; overflow: hidden; }
+        .t-title { font-size: 0.95rem; font-weight: 600; margin: 0 0 4px 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .t-course { font-size: 0.75rem; color: var(--primary); font-weight: 600; margin-bottom: 2px; }
+        .t-deadline { font-size: 0.75rem; color: var(--subtext); display:flex; align-items:center; gap:4px; }
+        .t-danger { color: var(--danger); font-weight: 600; }
+        .btn-delete-task { background:none; border:none; color:#cbd5e1; cursor:pointer; padding:5px; font-size:1.5rem; line-height:1;}
+
+        /* --- Floating Button (FAB) --- */
+        .fab {
+            position: fixed; bottom: 25px; right: 25px;
+            width: 56px; height: 56px; background: var(--text); color: white;
+            border-radius: 50%; border: none; font-size: 28px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; z-index: 90;
+        }
+
+        /* --- Modal --- */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 100%; max-width: 400px; animation: slideUp 0.3s; max-height: 90vh; overflow-y: auto;}
+        
+        .form-label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; color: var(--text); }
+        .form-input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; outline: none; margin-bottom: 15px; }
+        select.form-input { background: white; }
+        
+        .btn-full { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--text); color: white; font-weight: 600; font-size: 1rem; margin-top: 10px; cursor: pointer;}
+        .btn-cancel { background: #f1f5f9; color: var(--text); margin-top: 10px; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="view-login" class="view-login">
+    <div class="login-box">
+        <h2 style="margin-top: 0; color: var(--primary);">Selamat Datang!</h2>
+        <p style="color: var(--subtext); margin-bottom: 20px; font-size: 0.9rem;">Silakan masukkan nama panggilanmu untuk memulai jurnal.</p>
+        <input type="text" id="inputUsername" class="form-input" placeholder="Contoh: Supriadi" style="text-align: center; margin-bottom: 20px;">
+        <button class="btn-full" onclick="saveUsername()" style="background: var(--primary); margin-top: 0;">Mulai Jurnal</button>
+    </div>
+</div>
+
+<header class="app-header" id="mainHeader" style="display: none;">
+    <div class="header-top">
+        <div>
+            <h1 class="app-title" id="pageTitle">Halo! 👋</h1>
+            <div id="pageSubtitle" class="app-subtitle">Jurnal Aktivitas Kuliah</div>
+        </div>
+        <button id="backBtn" class="back-btn" onclick="goHome()" style="display: none;">Kembali</button>
+    </div>
+</header>
+
+<div id="view-dashboard" class="view">
+    <div class="summary-card">
+        <h3 style="margin:0; font-size:0.9rem; opacity:0.8;">Rata-rata Kehadiran Saya</h3>
+        <div style="font-size: 2.5rem; font-weight: 700; margin: 5px 0;" id="totalPercentage">0%</div>
+        <div style="font-size: 0.8rem;">Tetap semangat kuliahnya! 🎓</div>
+    </div>
+
+    <div class="calendar-container">
+        <div class="cal-header">
+            <button class="cal-nav" onclick="changeMonth(-1)">&#10094;</button>
+            <div id="calMonthYear">Bulan Tahun</div>
+            <button class="cal-nav" onclick="changeMonth(1)">&#10095;</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; font-size:1rem;">Mata Kuliah Semester Ini</h3>
+    </div>
+    <div id="courseList" class="course-grid"></div>
+    <div id="emptyDashboard" style="text-align: center; margin-top: 20px; margin-bottom: 20px; color: var(--subtext); display:none; font-size: 0.9rem;">
+        <p>Belum ada mata kuliah.</p>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:30px; margin-bottom:15px;">
+        <h3 style="margin:0; font-size:1rem;">Daftar Tugas Dosen</h3>
+        <button onclick="prepareAddTask()" style="background:none; border:none; color:var(--primary); font-weight:bold; cursor:pointer;">+ Tugas Baru</button>
+    </div>
+    <div id="taskList" class="task-grid"></div>
+    <div id="emptyTasks" style="text-align: center; margin-top: 20px; color: var(--subtext); display:none; font-size: 0.9rem;">
+        <p>Belum ada tugas. Santai dulu! ☕</p>
+    </div>
+</div>
+
+<div id="view-detail" class="view">
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button onclick="prepareAddMeeting()" class="btn-full" style="padding: 10px; background: var(--primary); margin-top:0;">+ Catat Pertemuan</button>
+        <button onclick="showChart()" class="btn-full" style="padding: 10px; background: white; color: var(--text); border: 1px solid var(--border); width: 80px; margin-top:0;">📊</button>
+    </div>
+
+    <div id="meetingList"></div>
+
+    <div id="emptyMeetings" style="text-align: center; margin-top: 40px; color: var(--subtext); display:none;">
+        <p>Belum ada catatan pertemuan.</p>
+    </div>
+</div>
+
+<button class="fab" id="mainFab" onclick="openModal('modal-course')" style="display: none;">+</button>
+
+<div id="modal-course" class="modal">
+    <div class="modal-content">
+        <h3>Tambah Mata Kuliah</h3>
+        <label class="form-label">Nama Mata Kuliah</label>
+        <input type="text" id="inputCourseName" class="form-input" placeholder="Contoh: Akuntansi Dasar">
+        <label class="form-label">Nama Dosen</label>
+        <input type="text" id="inputLecturerName" class="form-input" placeholder="Nama Dosen">
+        <label class="form-label">Hari & Jam</label>
+        <input type="text" id="inputSchedule" class="form-input" placeholder="Senin, 08:00">
+        <button class="btn-full" onclick="addCourse()">Simpan</button>
+        <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
+    </div>
+</div>
+
+<div id="modal-task" class="modal">
+    <div class="modal-content">
+        <h3>Tambah Tugas Baru</h3>
+        <label class="form-label">Mata Kuliah / Subjek</label>
+        <input type="text" id="inputTaskCourse" class="form-input" placeholder="Contoh: Ilmu Pendidikan">
+        <label class="form-label">Nama Tugas</label>
+        <input type="text" id="inputTaskTitle" class="form-input" placeholder="Contoh: Buat Makalah Bab 1">
+        <label class="form-label">Deadline</label>
+        <input type="date" id="inputTaskDeadline" class="form-input">
+        <button class="btn-full" onclick="saveTask()">Simpan Tugas</button>
+        <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
+    </div>
+</div>
+
+<div id="modal-meeting" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Catat Pertemuan</h3>
+        <label class="form-label">Pertemuan Ke-</label>
+        <input type="text" id="inputMeetLabel" class="form-input" placeholder="Pertemuan 1">
+        <label class="form-label">Tanggal</label>
+        <input type="date" id="inputMeetDate" class="form-input">
+        
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div>
+                <label class="form-label">Status Saya</label>
+                <select id="inputMyStatus" class="form-input">
+                    <option value="Hadir">Hadir</option>
+                    <option value="Izin">Izin</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Bolos">Bolos</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Status Dosen</label>
+                <select id="inputLecturerStatus" class="form-input">
+                    <option value="Hadir">Masuk</option>
+                    <option value="Kosong">Tidak Masuk</option>
+                </select>
+            </div>
+        </div>
+
+        <label class="form-label">Materi / Catatan</label>
+        <textarea id="inputMeetTopic" class="form-input" style="height: 80px; font-family:inherit;" placeholder="Apa yang dipelajari hari ini?"></textarea>
+
+        <button class="btn-full" id="btnSaveMeeting" onclick="saveMeetingData()">Simpan Catatan</button>
+        <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
+    </div>
+</div>
+
+<div id="modal-chart" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">Grafik Kehadiran Saya</h3>
+        <canvas id="myChart"></canvas>
+        <button class="btn-full btn-cancel" onclick="closeModals()">Tutup</button>
+    </div>
+</div>
+
+<script>
+    let appData = { courses: [], tasks: [] };
+    let currentCourseId = null;
+    let editingIndex = -1; 
+    let chartInstance = null;
+    let selectedGlobalDate = new Date(); 
+    let currentDateView = new Date(); 
+
+    window.onload = function() {
+        checkUsername(); // Cek login terlebih dahulu
+
+        const saved = localStorage.getItem('journalSupriadiV2');
+        if (saved) {
+            appData = JSON.parse(saved);
+            if (!appData.tasks) appData.tasks = []; 
+        }
+        renderCalendar();
+        renderDashboard();
+        renderTasks();
+    };
+
+    // --- LOGIC USERNAME / LOGIN ---
+    function checkUsername() {
+        const savedName = localStorage.getItem('journalUsername');
+        if (savedName) {
+            document.getElementById('pageTitle').innerText = `Halo, ${savedName}! 👋`;
+            showMainApp();
+        } else {
+            document.getElementById('view-login').style.display = 'flex';
+        }
+    }
+
+    function saveUsername() {
+        const nameInput = document.getElementById('inputUsername').value.trim();
+        if (nameInput) {
+            localStorage.setItem('journalUsername', nameInput);
+            document.getElementById('pageTitle').innerText = `Halo, ${nameInput}! 👋`;
+            showMainApp();
+        } else {
+            alert("Namanya diisi dulu ya supaya lebih akrab! 😄");
+        }
+    }
+
+    function showMainApp() {
+        document.getElementById('view-login').style.display = 'none';
+        document.getElementById('view-dashboard').classList.add('active');
+        document.getElementById('mainHeader').style.display = 'block';
+        document.getElementById('mainFab').style.display = 'block';
+    }
+
+    function save() {
+        localStorage.setItem('journalSupriadiV2', JSON.stringify(appData));
+    }
+
+    // --- LOGIC KALENDER 1 BULAN ---
+    function renderCalendar() {
+        const grid = document.getElementById('calGrid');
+        const monthYearText = document.getElementById('calMonthYear');
+        grid.innerHTML = '';
+        
+        const year = currentDateView.getFullYear();
+        const month = currentDateView.getMonth();
+        
+        const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        monthYearText.innerText = `${namaBulan[month]} ${year}`;
+        
+        const namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        namaHari.forEach(hari => {
+            const div = document.createElement('div');
+            div.className = 'cal-day-name';
+            div.innerText = hari;
+            grid.appendChild(div);
+        });
+        
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+        
+        for (let i = 0; i < firstDay; i++) {
+            const div = document.createElement('div');
+            div.className = 'cal-cell dim';
+            div.innerText = '-';
+            grid.appendChild(div);
+        }
+        
+        for (let i = 1; i <= daysInMonth; i++) {
+            const div = document.createElement('div');
+            div.className = 'cal-cell';
+            div.innerText = i;
+            
+            const thisDate = new Date(year, month, i);
+
+            if (thisDate.toDateString() === today.toDateString()) {
+                div.classList.add('today');
+            }
+            
+            if (thisDate.toDateString() === selectedGlobalDate.toDateString()) {
+                div.classList.add('active');
+                div.classList.remove('today'); 
+            }
+            
+            div.onclick = () => {
+                selectedGlobalDate = thisDate;
+                renderCalendar(); 
+            };
+            
+            grid.appendChild(div);
+        }
+    }
+
+    function changeMonth(direction) {
+        currentDateView.setMonth(currentDateView.getMonth() + direction);
+        renderCalendar();
+    }
+
+    // --- NAVIGASI ---
+    function goHome() {
+        document.getElementById('view-detail').classList.remove('active');
+        document.getElementById('view-dashboard').classList.add('active');
+        document.getElementById('backBtn').style.display = 'none';
+        
+        const savedName = localStorage.getItem('journalUsername') || 'Pengguna';
+        document.getElementById('pageTitle').innerText = `Halo, ${savedName}! 👋`;
+        document.getElementById('pageSubtitle').innerText = 'Jurnal Aktivitas Kuliah';
+        renderDashboard();
+        renderTasks();
+    }
+
+    function goToCourse(id) {
+        currentCourseId = id;
+        const course = appData.courses.find(c => c.id === id);
+        
+        document.getElementById('view-dashboard').classList.remove('active');
+        document.getElementById('view-detail').classList.add('active');
+        document.getElementById('backBtn').style.display = 'block';
+        document.getElementById('pageTitle').innerText = course.name;
+        document.getElementById('pageSubtitle').innerText = course.lecturer + ' • ' + course.schedule;
+        
+        renderMeetings();
+    }
+
+    // --- LOGIC DASHBOARD & COURSES ---
+    function renderDashboard() {
+        const list = document.getElementById('courseList');
+        const empty = document.getElementById('emptyDashboard');
+        list.innerHTML = '';
+        
+        let totalPresence = 0;
+        let totalMeetings = 0;
+
+        if (appData.courses.length === 0) {
+            empty.style.display = 'block';
+        } else {
+            empty.style.display = 'none';
+            appData.courses.forEach(c => {
+                let myPresence = c.meetings.filter(m => m.myStatus === 'Hadir').length;
+                let totalC = c.meetings.length;
+                let percent = totalC > 0 ? Math.round((myPresence / totalC) * 100) : 0;
+                
+                totalPresence += myPresence;
+                totalMeetings += totalC;
+                let barColor = percent >= 75 ? 'var(--success)' : (percent >= 50 ? 'var(--warning)' : 'var(--danger)');
+
+                const card = document.createElement('div');
+                card.className = 'course-card';
+                card.onclick = (e) => { 
+                    if(e.target.tagName !== 'BUTTON') goToCourse(c.id); 
+                };
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between;">
+                        <div class="c-name">${c.name}</div>
+                        <button onclick="deleteCourse(${c.id})" style="border:none; background:none; color:#cbd5e1; font-size:1.5rem; cursor:pointer; padding:0 10px;">&times;</button>
+                    </div>
+                    <div class="c-lecturer">👨‍🏫 ${c.lecturer}</div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-top:15px;">   <span>Kehadiran: <b>${percent}%</b></span>
+                        <span>${c.meetings.length} Pertemuan</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: ${percent}%; background: ${barColor}"></div></div>
+                `;
+                list.appendChild(card);
+            });
+        }
+        const globalPercent = totalMeetings > 0 ? Math.round((totalPresence / totalMeetings) * 100) : 0;
+        document.getElementById('totalPercentage').innerText = globalPercent + '%';
+    }
+
+    // --- LOGIC TUGAS DOSEN ---
+    function renderTasks() {
+        const list = document.getElementById('taskList');
+        const empty = document.getElementById('emptyTasks');
+        list.innerHTML = '';
+
+        if (!appData.tasks || appData.tasks.length === 0) {
+            empty.style.display = 'block';
+        } else {
+            empty.style.display = 'none';
+            
+            let sortedTasks = [...appData.tasks].sort((a, b) => {
+                if (a.isDone !== b.isDone) return a.isDone ? 1 : -1;
+                return new Date(a.deadline) - new Date(b.deadline);
+            });
+
+            const todayStr = new Date().toDateString();
+
+            sortedTasks.forEach(t => {
+                const deadlineDate = new Date(t.deadline);
+                const isOverdue = deadlineDate < new Date(todayStr) && !t.isDone;
+                const deadlineText = deadlineDate.toLocaleDateString('id-ID', {day: 'numeric', month:'short', year:'numeric'});
+
+                const card = document.createElement('div');
+                card.className = `task-card ${t.isDone ? 'done' : ''}`;
+                card.innerHTML = `
+                    <div class="checkbox-custom" onclick="toggleTask(${t.id})">
+                        ${t.isDone ? '✓' : ''}
+                    </div>
+                    <div class="t-content">
+                        <div class="t-course">${t.course || 'Umum'}</div>
+                        <h4 class="t-title">${t.title}</h4>
+                        <div class="t-deadline ${isOverdue ? 't-danger' : ''}">
+                            📅 ${deadlineText} ${isOverdue ? '(Terlewat!)' : ''}
+                        </div>
+                    </div>
+                    <button class="btn-delete-task" onclick="deleteTask(${t.id})">&times;</button>
+                `;
+                list.appendChild(card);
+            });
+        }
+    }
+
+    function prepareAddTask() {
+        document.getElementById('inputTaskTitle').value = '';
+        document.getElementById('inputTaskCourse').value = '';
+        document.getElementById('inputTaskDeadline').valueAsDate = new Date();
+        openModal('modal-task');
+    }
+
+    function saveTask() {
+        const title = document.getElementById('inputTaskTitle').value;
+        const course = document.getElementById('inputTaskCourse').value;
+        const deadline = document.getElementById('inputTaskDeadline').value;
+        
+        if (title && deadline) {
+            appData.tasks.push({
+                id: Date.now(),
+                title: title,
+                course: course,
+                deadline: deadline,
+                isDone: false
+            });
+            save();
+            closeModals();
+            renderTasks();
+        } else {
+            alert("Mohon isi Nama Tugas dan Deadline.");
+        }
+    }
+
+    function toggleTask(taskId) {
+        const task = appData.tasks.find(t => t.id === taskId);
+        if (task) {
+            task.isDone = !task.isDone;
+            save();
+            renderTasks();
+        }
+    }
+
+    function deleteTask(taskId) {
+        if (confirm("Hapus tugas ini?")) {
+            appData.tasks = appData.tasks.filter(t => t.id !== taskId);
+            save();
+            renderTasks();
+        }
+    }
+
+    // --- LOGIC PERTEMUAN (DENGAN EDIT & DELETE) ---
+    function renderMeetings() {
+        const course = appData.courses.find(c => c.id === currentCourseId);
+        const list = document.getElementById('meetingList');
+        const empty = document.getElementById('emptyMeetings');
+        list.innerHTML = '';
+
+        if (course.meetings.length === 0) {
+            empty.style.display = 'block';
+        } else {
+            empty.style.display = 'none';
+            course.meetings.forEach((m, index) => {
+                const date = new Date(m.date).toLocaleDateString('id-ID', {day: 'numeric', month:'short'});
+                
+                const div = document.createElement('div');
+                div.className = `meeting-card status-${m.myStatus}`;
+                div.innerHTML = `
+                    <div class="m-content">
+                        <div class="m-date">${date} • ${m.label}</div>
+                        <div class="m-title">Topik: ${m.topic}</div>
+                        <div class="m-topic" style="color:var(--subtext);">Dosen: ${m.lecturerStatus === 'Hadir' ? 'Masuk' : 'Tidak Masuk'}</div>
+                    </div>
+                    <div class="m-actions">
+                        <div class="status-pill status-${m.myStatus}">${m.myStatus}</div>
+                        <div class="action-btn-group">
+                            <button class="btn-icon btn-edit" onclick="prepareEditMeeting(${index})" title="Edit">✏️</button>
+                            <button class="btn-icon btn-delete" onclick="deleteMeeting(${index})" title="Hapus">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                list.insertBefore(div, list.firstChild);
+            });
+        }
+    }
+
+    function addCourse() {
+        const name = document.getElementById('inputCourseName').value;
+        const lecturer = document.getElementById('inputLecturerName').value;
+        const schedule = document.getElementById('inputSchedule').value;
+        if (name) {
+            appData.courses.push({ id: Date.now(), name, lecturer, schedule, meetings: [] });
+            save(); closeModals(); renderDashboard();
+            document.getElementById('inputCourseName').value = '';
+        }
+    }
+
+    function prepareAddMeeting() {
+        editingIndex = -1;
+        document.getElementById('modalTitle').innerText = "Catat Pertemuan Baru";
+        document.getElementById('btnSaveMeeting').innerText = "Simpan Catatan";
+        
+        const c = appData.courses.find(c => c.id === currentCourseId);
+        document.getElementById('inputMeetLabel').value = "Pertemuan " + (c.meetings.length + 1);
+        
+        const offset = selectedGlobalDate.getTimezoneOffset() * 60000;
+        const localISOTime = (new Date(selectedGlobalDate - offset)).toISOString().slice(0, 10);
+        document.getElementById('inputMeetDate').value = localISOTime;
+        
+        document.getElementById('inputMyStatus').value = "Hadir";
+        document.getElementById('inputLecturerStatus').value = "Hadir";
+        document.getElementById('inputMeetTopic').value = "";
+        
+        openModal('modal-meeting');
+    }
+
+    function prepareEditMeeting(index) {
+        editingIndex = index;
+        const c = appData.courses.find(c => c.id === currentCourseId);
+        const m = c.meetings[index];
+
+        document.getElementById('modalTitle').innerText = "Edit Data Pertemuan";
+        document.getElementById('btnSaveMeeting').innerText = "Simpan Perubahan";
+
+        document.getElementById('inputMeetLabel').value = m.label;
+        document.getElementById('inputMeetDate').value = m.date;
+        document.getElementById('inputMyStatus').value = m.myStatus;
+        document.getElementById('inputLecturerStatus').value = m.lecturerStatus;
+        document.getElementById('inputMeetTopic').value = m.topic;
+
+        openModal('modal-meeting');
+    }
+
+    function saveMeetingData() {
+        const label = document.getElementById('inputMeetLabel').value;
+        const date = document.getElementById('inputMeetDate').value;
+        const topic = document.getElementById('inputMeetTopic').value;
+        const myStatus = document.getElementById('inputMyStatus').value;
+        const lecStatus = document.getElementById('inputLecturerStatus').value;
+        
+        if (label && date) {
+            const c = appData.courses.find(c => c.id === currentCourseId);
+            
+            const meetingData = { 
+                label, date, topic: topic || "-", 
+                myStatus, lecturerStatus: lecStatus 
+            };
+
+            if (editingIndex === -1) {
+                c.meetings.push(meetingData);
+            } else {
+                c.meetings[editingIndex] = meetingData;
+            }
+
+            save(); 
+            closeModals(); 
+            renderMeetings();
+            renderDashboard();
+        } else {
+            alert("Mohon isi Label Pertemuan dan Tanggal.");
+        }
+    }
+
+    function deleteMeeting(index) {
+        if(confirm("Yakin ingin menghapus catatan pertemuan ini?")) {
+            const c = appData.courses.find(c => c.id === currentCourseId);
+            c.meetings.splice(index, 1);
+            save();
+            renderMeetings();
+            renderDashboard();
+        }
+    }
+
+    function deleteCourse(id) {
+        if(confirm("Hapus mata kuliah ini dari jurnal?")) {
+            appData.courses = appData.courses.filter(c => c.id !== id);
+            save(); renderDashboard();
+        }
+    }
+
+    function showChart() {
+        const c = appData.courses.find(c => c.id === currentCourseId);
+        if(c.meetings.length === 0) { alert("Belum ada data."); return; }
+
+        document.getElementById('modal-chart').classList.add('active');
+        const ctx = document.getElementById('myChart').getContext('2d');
+        let stats = {};
+        c.meetings.forEach(m => {
+            let key = new Date(m.date).toLocaleDateString('id-ID', {month:'short'});
+            if(!stats[key]) stats[key] = {present:0, total:0};
+            stats[key].total++;
+            if(m.myStatus === 'Hadir') stats[key].present++;
+        });
+        const labels = Object.keys(stats);
+        const data = labels.map(k => Math.round((stats[k].present / stats[k].total)*100));
+
+        if(chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{ label: 'Kehadiran Saya (%)', data: data, backgroundColor: '#4f46e5', borderRadius: 8 }]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
+</script>
+
+</body>
+</html>
