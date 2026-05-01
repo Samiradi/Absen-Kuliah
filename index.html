@@ -197,6 +197,11 @@
         <div class="cal-grid" id="calGrid"></div>
     </div>
 
+    <div style="background: var(--card); padding: 15px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+        <h3 id="dailyAttendanceTitle" style="margin: 0 0 15px 0; font-size: 0.95rem; color: var(--primary);">Aktivitas: Hari Ini</h3>
+        <div id="dailyAttendanceList"></div>
+    </div>
+
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
         <h3 style="margin:0; font-size:1rem;">Mata Kuliah Semester Ini</h3>
     </div>
@@ -320,6 +325,7 @@
         renderCalendar();
         renderDashboard();
         renderTasks();
+        renderDailyAttendance(); // Render absen harian saat pertama dimuat
     };
 
     // --- LOGIC USERNAME / LOGIN ---
@@ -405,6 +411,7 @@
             div.onclick = () => {
                 selectedGlobalDate = thisDate;
                 renderCalendar(); 
+                renderDailyAttendance(); // Render aktivitas pada hari yang diklik
             };
             
             grid.appendChild(div);
@@ -414,6 +421,51 @@
     function changeMonth(direction) {
         currentDateView.setMonth(currentDateView.getMonth() + direction);
         renderCalendar();
+    }
+
+    // --- LOGIC PELACAKAN HARIAN ---
+    function renderDailyAttendance() {
+        const container = document.getElementById('dailyAttendanceList');
+        const titleDate = document.getElementById('dailyAttendanceTitle');
+
+        // Format tanggal untuk pencocokan dengan data (YYYY-MM-DD)
+        const offset = selectedGlobalDate.getTimezoneOffset() * 60000;
+        const localDateStr = (new Date(selectedGlobalDate - offset)).toISOString().slice(0, 10);
+        
+        // Format tanggal untuk judul
+        const displayDate = selectedGlobalDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+        titleDate.innerText = `Aktivitas: ${displayDate}`;
+        container.innerHTML = '';
+
+        let hasData = false;
+
+        appData.courses.forEach(course => {
+            // Cari pertemuan di tanggal yang dipilih
+            const meets = course.meetings.filter(m => m.date === localDateStr);
+            
+            meets.forEach(m => {
+                hasData = true;
+                const div = document.createElement('div');
+                div.className = `meeting-card status-${m.myStatus}`;
+                div.style.marginBottom = '10px';
+                div.innerHTML = `
+                    <div class="m-content">
+                        <div class="m-title" style="font-size:0.95rem; color:var(--primary); margin-bottom:2px;">${course.name}</div>
+                        <div class="m-date" style="margin-bottom: 4px; display:block;">${m.label} • Dosen: ${m.lecturerStatus === 'Hadir' ? 'Masuk' : 'Tidak Masuk'}</div>
+                        <div class="m-topic" style="font-size: 0.8rem;">Catatan: ${m.topic}</div>
+                    </div>
+                    <div class="m-actions">
+                        <div class="status-pill status-${m.myStatus}">${m.myStatus}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        });
+
+        if (!hasData) {
+            container.innerHTML = `<p style="color: var(--subtext); font-size: 0.85rem; text-align: center; margin: 10px 0; font-style: italic;">Tidak ada aktivitas/absen yang dicatat pada tanggal ini.</p>`;
+        }
     }
 
     // --- NAVIGASI ---
@@ -427,6 +479,7 @@
         document.getElementById('pageSubtitle').innerText = 'Jurnal Aktivitas Kuliah';
         renderDashboard();
         renderTasks();
+        renderDailyAttendance(); // Pastikan update saat kembali ke dashboard
     }
 
     function goToCourse(id) {
@@ -682,6 +735,7 @@
             closeModals(); 
             renderMeetings();
             renderDashboard();
+            renderDailyAttendance(); // Pastikan update jika data diedit
         } else {
             alert("Mohon isi Label Pertemuan dan Tanggal.");
         }
@@ -694,6 +748,7 @@
             save();
             renderMeetings();
             renderDashboard();
+            renderDailyAttendance(); // Update list di dashboard kalender
         }
     }
 
@@ -701,6 +756,7 @@
         if(confirm("Hapus mata kuliah ini dari jurnal?")) {
             appData.courses = appData.courses.filter(c => c.id !== id);
             save(); renderDashboard();
+            renderDailyAttendance();
         }
     }
 
