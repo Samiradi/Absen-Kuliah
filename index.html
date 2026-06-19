@@ -29,22 +29,32 @@
             border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
         }
         .header-top { display: flex; align-items: center; justify-content: space-between; }
-        .app-title { margin: 0; font-size: 1.2rem; font-weight: 700; }
-        .app-subtitle { font-size: 0.85rem; opacity: 0.9; margin-top: 5px; }
-        .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+        .header-text { flex: 1; overflow: hidden; }
+        .app-title { margin: 0; font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .app-subtitle { font-size: 0.85rem; opacity: 0.9; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .back-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+        
+        /* --- Profile Avatar --- */
+        .header-profile { margin-left: 15px; display: none; }
+        .profile-avatar { 
+            width: 45px; height: 45px; border-radius: 50%; object-fit: cover; 
+            border: 2px solid rgba(255,255,255,0.8); cursor: pointer; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: 0.2s;
+        }
+        .profile-avatar:active { transform: scale(0.9); }
 
         /* --- Views --- */
         .view { display: none; padding: 20px; animation: fadeIn 0.3s; }
         .view.active { display: block; }
 
-        /* --- Login View --- */
+        /* --- Login / Setup Profile View --- */
         .view-login {
             display: none; height: 100vh; flex-direction: column; align-items: center; justify-content: center; 
             padding: 20px; background: var(--bg); position: fixed; top: 0; left: 0; width: 100%; z-index: 999;
         }
         .login-box {
             background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
-            width: 100%; max-width: 350px; text-align: center;
+            width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; text-align: left;
         }
 
         /* --- Dashboard --- */
@@ -54,8 +64,7 @@
             box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
         }
 
-        /* --- Kalender Grid 1 Bulan --- */
-        .section-title { margin: 0 0 10px 0; font-size: 1rem; }
+        /* --- Kalender Grid --- */
         .calendar-container { 
             background: var(--card); padding: 15px; border-radius: 16px; 
             border: 1px solid var(--border); margin-bottom: 20px; 
@@ -164,20 +173,40 @@
 
 <div id="view-login" class="view-login">
     <div class="login-box">
-        <h2 style="margin-top: 0; color: var(--primary);">Selamat Datang!</h2>
-        <p style="color: var(--subtext); margin-bottom: 20px; font-size: 0.9rem;">Silakan masukkan nama panggilanmu untuk memulai jurnal.</p>
-        <input type="text" id="inputUsername" class="form-input" placeholder="Contoh: Supriadi" style="text-align: center; margin-bottom: 20px;">
-        <button class="btn-full" onclick="saveUsername()" style="background: var(--primary); margin-top: 0;">Mulai Jurnal</button>
+        <h2 style="margin-top: 0; color: var(--primary); text-align: center;">Buat Profilmu</h2>
+        <p style="color: var(--subtext); margin-bottom: 20px; font-size: 0.9rem; text-align: center;">Isi data di bawah ini untuk memulai jurnal kuliahmu.</p>
+        
+        <label class="form-label">Nama Panggilan</label>
+        <input type="text" id="regName" class="form-input" placeholder="Contoh: Supriadi">
+        
+        <label class="form-label">Foto Profil (Opsional)</label>
+        <input type="file" id="regPhoto" class="form-input" accept="image/*" style="padding: 8px; background: #f8fafc;">
+        
+        <label class="form-label">Kampus / Universitas</label>
+        <input type="text" id="regCampus" class="form-input" placeholder="Contoh: Universitas Indonesia">
+        
+        <label class="form-label">Program Studi / Jurusan</label>
+        <input type="text" id="regMajor" class="form-input" placeholder="Contoh: Teknik Informatika">
+        
+        <label class="form-label">Semester Saat Ini</label>
+        <input type="number" id="regSemester" class="form-input" placeholder="Contoh: 3">
+        
+        <button class="btn-full" onclick="saveNewProfile()" style="background: var(--primary);">Simpan & Mulai</button>
     </div>
 </div>
 
 <header class="app-header" id="mainHeader" style="display: none;">
     <div class="header-top">
-        <div>
+        <div class="header-text">
             <h1 class="app-title" id="pageTitle">Halo! 👋</h1>
             <div id="pageSubtitle" class="app-subtitle">Jurnal Aktivitas Kuliah</div>
         </div>
-        <button id="backBtn" class="back-btn" onclick="goHome()" style="display: none;">Kembali</button>
+        
+        <div class="header-profile" id="headerProfileWrapper">
+            <img id="headerAvatar" src="" class="profile-avatar" onclick="openProfileSettings()" title="Pengaturan Profil">
+        </div>
+        
+        <button id="backBtn" class="back-btn" onclick="goHome()" style="display: none;">&larr; Kembali</button>
     </div>
 </header>
 
@@ -203,12 +232,11 @@
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0; font-size:1rem;">Mata Kuliah Semester Ini</h3>
+        <h3 style="margin:0; font-size:1rem;">Jadwal Mata Kuliah</h3>
+        <button id="btnToggleCourses" onclick="toggleCourseView()" style="background:none; border:none; color:var(--primary); font-weight:bold; cursor:pointer; font-size: 0.85rem;">Lihat Semua</button>
     </div>
     <div id="courseList" class="course-grid"></div>
-    <div id="emptyDashboard" style="text-align: center; margin-top: 20px; margin-bottom: 20px; color: var(--subtext); display:none; font-size: 0.9rem;">
-        <p>Belum ada mata kuliah.</p>
-    </div>
+    <div id="emptyDashboard" style="text-align: center; margin-top: 20px; margin-bottom: 20px; color: var(--subtext); display:none; font-size: 0.9rem;"></div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:30px; margin-bottom:15px;">
         <h3 style="margin:0; font-size:1rem;">Daftar Tugas Dosen</h3>
@@ -222,29 +250,57 @@
 
 <div id="view-detail" class="view">
     <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-        <button onclick="prepareAddMeeting()" class="btn-full" style="padding: 10px; background: var(--primary); margin-top:0;">+ Catat Pertemuan</button>
+        <button onclick="prepareAddMeeting()" class="btn-full" style="padding: 10px; background: var(--primary); margin-top:0;">+ Isi Absen Hari Ini</button>
         <button onclick="showChart()" class="btn-full" style="padding: 10px; background: white; color: var(--text); border: 1px solid var(--border); width: 80px; margin-top:0;">📊</button>
     </div>
 
     <div id="meetingList"></div>
 
     <div id="emptyMeetings" style="text-align: center; margin-top: 40px; color: var(--subtext); display:none;">
-        <p>Belum ada catatan pertemuan.</p>
+        <p>Belum ada catatan absen.</p>
     </div>
 </div>
 
 <button class="fab" id="mainFab" onclick="openModal('modal-course')" style="display: none;">+</button>
 
+<div id="modal-profile" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top: 0; text-align: center;">Pengaturan Profil</h3>
+        
+        <div style="text-align: center; margin-bottom: 15px;">
+            <img id="editAvatarPreview" src="" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin-bottom: 10px;">
+            <br>
+            <label style="font-size: 0.8rem; color: var(--subtext);">Ganti Foto Profil</label>
+            <input type="file" id="editPhoto" class="form-input" accept="image/*" style="padding: 8px; margin-top: 5px;">
+        </div>
+        
+        <label class="form-label">Nama Panggilan</label>
+        <input type="text" id="editName" class="form-input">
+        
+        <label class="form-label">Kampus / Universitas</label>
+        <input type="text" id="editCampus" class="form-input">
+        
+        <label class="form-label">Program Studi / Jurusan</label>
+        <input type="text" id="editMajor" class="form-input">
+        
+        <label class="form-label">Semester</label>
+        <input type="number" id="editSemester" class="form-input">
+        
+        <button class="btn-full" onclick="updateProfileSettings()" style="background: var(--primary);">Simpan Perubahan</button>
+        <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
+    </div>
+</div>
+
 <div id="modal-course" class="modal">
     <div class="modal-content">
-        <h3>Tambah Mata Kuliah</h3>
+        <h3>Konfigurasi Mata Kuliah</h3>
         <label class="form-label">Nama Mata Kuliah</label>
         <input type="text" id="inputCourseName" class="form-input" placeholder="Contoh: Akuntansi Dasar">
         <label class="form-label">Nama Dosen</label>
         <input type="text" id="inputLecturerName" class="form-input" placeholder="Nama Dosen">
-        <label class="form-label">Hari & Jam</label>
+        <label class="form-label">Jadwal Permanen</label>
         <input type="text" id="inputSchedule" class="form-input" placeholder="Senin, 08:00">
-        <button class="btn-full" onclick="addCourse()">Simpan</button>
+        <button class="btn-full" onclick="addCourse()">Simpan Permanen</button>
         <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
     </div>
 </div>
@@ -265,12 +321,11 @@
 
 <div id="modal-meeting" class="modal">
     <div class="modal-content">
-        <h3 id="modalTitle">Catat Pertemuan</h3>
-        <label class="form-label">Pertemuan Ke-</label>
-        <input type="text" id="inputMeetLabel" class="form-input" placeholder="Pertemuan 1">
+        <h3 id="modalTitle">Isi Absen Kelas</h3>
+        <label class="form-label">Pertemuan Ke- (Otomatis)</label>
+        <input type="text" id="inputMeetLabel" class="form-input" style="background: #e2e8f0; font-weight: bold; cursor: not-allowed; color: var(--subtext);" readonly>
         <label class="form-label">Tanggal</label>
         <input type="date" id="inputMeetDate" class="form-input">
-        
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <div>
                 <label class="form-label">Status Saya</label>
@@ -278,7 +333,7 @@
                     <option value="Hadir">Hadir</option>
                     <option value="Izin">Izin</option>
                     <option value="Sakit">Sakit</option>
-                    <option value="Bolos">Bolos</option>
+                    <option value="Bolos">Bolos (Alpa)</option>
                 </select>
             </div>
             <div>
@@ -289,11 +344,9 @@
                 </select>
             </div>
         </div>
-
-        <label class="form-label">Materi / Catatan</label>
-        <textarea id="inputMeetTopic" class="form-input" style="height: 80px; font-family:inherit;" placeholder="Apa yang dipelajari hari ini?"></textarea>
-
-        <button class="btn-full" id="btnSaveMeeting" onclick="saveMeetingData()">Simpan Catatan</button>
+        <label class="form-label">Catatan (Opsional)</label>
+        <input type="text" id="inputMeetTopic" class="form-input" placeholder="Tidak wajib diisi">
+        <button class="btn-full" id="btnSaveMeeting" onclick="saveMeetingData()">Simpan Absen</button>
         <button class="btn-full btn-cancel" onclick="closeModals()">Batal</button>
     </div>
 </div>
@@ -308,15 +361,17 @@
 
 <script>
     let appData = { courses: [], tasks: [] };
+    let userProfile = {}; // Variabel untuk menyimpan profil global
+    
     let currentCourseId = null;
     let editingIndex = -1; 
     let chartInstance = null;
     let selectedGlobalDate = new Date(); 
     let currentDateView = new Date(); 
+    let showAllCourses = false;
 
     window.onload = function() {
-        checkUsername(); // Cek login terlebih dahulu
-
+        checkProfile(); // Cek profil terlebih dahulu
         const saved = localStorage.getItem('journalSupriadiV2');
         if (saved) {
             appData = JSON.parse(saved);
@@ -325,43 +380,127 @@
         renderCalendar();
         renderDashboard();
         renderTasks();
-        renderDailyAttendance(); // Render absen harian saat pertama dimuat
+        renderDailyAttendance(); 
     };
 
-    // --- LOGIC USERNAME / LOGIN ---
-    function checkUsername() {
-        const savedName = localStorage.getItem('journalUsername');
-        if (savedName) {
-            document.getElementById('pageTitle').innerText = `Halo, ${savedName}! 👋`;
+    // --- LOGIC PROFIL PENGGUNA ---
+    function checkProfile() {
+        const savedProfile = localStorage.getItem('journalProfileObj');
+        if (savedProfile) {
+            userProfile = JSON.parse(savedProfile);
+            applyProfileToUI();
             showMainApp();
         } else {
-            document.getElementById('view-login').style.display = 'flex';
+            // Jika belum ada profil, cek apakah ada format username lama (migrasi)
+            const oldName = localStorage.getItem('journalUsername');
+            if(oldName) {
+                userProfile = { name: oldName, photo: "", campus: "Kampusku", major: "Jurusan", semester: "1" };
+                saveProfileData();
+                applyProfileToUI();
+                showMainApp();
+            } else {
+                document.getElementById('view-login').style.display = 'flex';
+            }
         }
     }
 
-    function saveUsername() {
-        const nameInput = document.getElementById('inputUsername').value.trim();
-        if (nameInput) {
-            localStorage.setItem('journalUsername', nameInput);
-            document.getElementById('pageTitle').innerText = `Halo, ${nameInput}! 👋`;
-            showMainApp();
+    // Helper untuk mengubah File Gambar menjadi format Teks (Base64)
+    function processImageFile(fileInputId, callback) {
+        const fileInput = document.getElementById(fileInputId);
+        if (fileInput.files && fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                callback(e.target.result); // Mengirimkan base64 string
+            };
+            reader.readAsDataURL(fileInput.files[0]);
         } else {
-            alert("Namanya diisi dulu ya supaya lebih akrab! 😄");
+            callback(null);
         }
+    }
+
+    function saveNewProfile() {
+        const name = document.getElementById('regName').value.trim();
+        const campus = document.getElementById('regCampus').value.trim();
+        const major = document.getElementById('regMajor').value.trim();
+        const semester = document.getElementById('regSemester').value.trim();
+        
+        if (!name || !campus || !major || !semester) {
+            alert("Harap isi semua kolom teks agar profilmu lengkap!");
+            return;
+        }
+
+        // Proses foto (jika ada) lalu simpan profil
+        processImageFile('regPhoto', function(base64Image) {
+            userProfile = {
+                name: name,
+                campus: campus,
+                major: major,
+                semester: semester,
+                photo: base64Image || "" // Simpan gambar atau string kosong
+            };
+            saveProfileData();
+            applyProfileToUI();
+            showMainApp();
+        });
+    }
+
+    function openProfileSettings() {
+        document.getElementById('editName').value = userProfile.name || "";
+        document.getElementById('editCampus').value = userProfile.campus || "";
+        document.getElementById('editMajor').value = userProfile.major || "";
+        document.getElementById('editSemester').value = userProfile.semester || "";
+        
+        // Atur preview foto
+        const avatarUrl = userProfile.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.name)}&background=random`;
+        document.getElementById('editAvatarPreview').src = avatarUrl;
+        
+        openModal('modal-profile');
+    }
+
+    function updateProfileSettings() {
+        userProfile.name = document.getElementById('editName').value.trim();
+        userProfile.campus = document.getElementById('editCampus').value.trim();
+        userProfile.major = document.getElementById('editMajor').value.trim();
+        userProfile.semester = document.getElementById('editSemester').value.trim();
+        
+        processImageFile('editPhoto', function(base64Image) {
+            if (base64Image) {
+                userProfile.photo = base64Image; // Update foto jika user memilih foto baru
+            }
+            saveProfileData();
+            applyProfileToUI();
+            closeModals();
+        });
+    }
+
+    function saveProfileData() {
+        localStorage.setItem('journalProfileObj', JSON.stringify(userProfile));
+    }
+
+    function applyProfileToUI() {
+        // Update Teks Header
+        document.getElementById('pageTitle').innerText = `Halo, ${userProfile.name}! 👋`;
+        document.getElementById('pageSubtitle').innerText = `${userProfile.campus} • ${userProfile.major} • Semester ${userProfile.semester}`;
+        
+        // Update Gambar Avatar (Pakai UI-Avatars jika tidak ada foto)
+        const avatarUrl = userProfile.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.name)}&background=random`;
+        document.getElementById('headerAvatar').src = avatarUrl;
     }
 
     function showMainApp() {
         document.getElementById('view-login').style.display = 'none';
         document.getElementById('view-dashboard').classList.add('active');
         document.getElementById('mainHeader').style.display = 'block';
+        document.getElementById('headerProfileWrapper').style.display = 'block';
         document.getElementById('mainFab').style.display = 'block';
     }
+
 
     function save() {
         localStorage.setItem('journalSupriadiV2', JSON.stringify(appData));
     }
 
-    // --- LOGIC KALENDER 1 BULAN ---
+    // --- LOGIC KALENDER ---
     function renderCalendar() {
         const grid = document.getElementById('calGrid');
         const monthYearText = document.getElementById('calMonthYear');
@@ -411,7 +550,8 @@
             div.onclick = () => {
                 selectedGlobalDate = thisDate;
                 renderCalendar(); 
-                renderDailyAttendance(); // Render aktivitas pada hari yang diklik
+                renderDailyAttendance(); 
+                renderDashboard(); 
             };
             
             grid.appendChild(div);
@@ -428,11 +568,8 @@
         const container = document.getElementById('dailyAttendanceList');
         const titleDate = document.getElementById('dailyAttendanceTitle');
 
-        // Format tanggal untuk pencocokan dengan data (YYYY-MM-DD)
         const offset = selectedGlobalDate.getTimezoneOffset() * 60000;
         const localDateStr = (new Date(selectedGlobalDate - offset)).toISOString().slice(0, 10);
-        
-        // Format tanggal untuk judul
         const displayDate = selectedGlobalDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
         titleDate.innerText = `Aktivitas: ${displayDate}`;
@@ -441,9 +578,7 @@
         let hasData = false;
 
         appData.courses.forEach(course => {
-            // Cari pertemuan di tanggal yang dipilih
             const meets = course.meetings.filter(m => m.date === localDateStr);
-            
             meets.forEach(m => {
                 hasData = true;
                 const div = document.createElement('div');
@@ -453,7 +588,6 @@
                     <div class="m-content">
                         <div class="m-title" style="font-size:0.95rem; color:var(--primary); margin-bottom:2px;">${course.name}</div>
                         <div class="m-date" style="margin-bottom: 4px; display:block;">${m.label} • Dosen: ${m.lecturerStatus === 'Hadir' ? 'Masuk' : 'Tidak Masuk'}</div>
-                        <div class="m-topic" style="font-size: 0.8rem;">Catatan: ${m.topic}</div>
                     </div>
                     <div class="m-actions">
                         <div class="status-pill status-${m.myStatus}">${m.myStatus}</div>
@@ -464,7 +598,7 @@
         });
 
         if (!hasData) {
-            container.innerHTML = `<p style="color: var(--subtext); font-size: 0.85rem; text-align: center; margin: 10px 0; font-style: italic;">Tidak ada aktivitas/absen yang dicatat pada tanggal ini.</p>`;
+            container.innerHTML = `<p style="color: var(--subtext); font-size: 0.85rem; text-align: center; margin: 10px 0; font-style: italic;">Tidak ada catatan pada tanggal ini.</p>`;
         }
     }
 
@@ -472,14 +606,15 @@
     function goHome() {
         document.getElementById('view-detail').classList.remove('active');
         document.getElementById('view-dashboard').classList.add('active');
-        document.getElementById('backBtn').style.display = 'none';
         
-        const savedName = localStorage.getItem('journalUsername') || 'Pengguna';
-        document.getElementById('pageTitle').innerText = `Halo, ${savedName}! 👋`;
-        document.getElementById('pageSubtitle').innerText = 'Jurnal Aktivitas Kuliah';
+        // Kembalikan tampilan Header Profil, sembunyikan tombol kembali
+        document.getElementById('backBtn').style.display = 'none';
+        document.getElementById('headerProfileWrapper').style.display = 'block';
+        
+        applyProfileToUI(); // Terapkan ulang teks profil ke header
         renderDashboard();
         renderTasks();
-        renderDailyAttendance(); // Pastikan update saat kembali ke dashboard
+        renderDailyAttendance(); 
     }
 
     function goToCourse(id) {
@@ -488,33 +623,65 @@
         
         document.getElementById('view-dashboard').classList.remove('active');
         document.getElementById('view-detail').classList.add('active');
+        
+        // Sembunyikan Foto Profil, munculkan tombol kembali
+        document.getElementById('headerProfileWrapper').style.display = 'none';
         document.getElementById('backBtn').style.display = 'block';
+        
+        // Ubah Header menjadi detail mata kuliah
         document.getElementById('pageTitle').innerText = course.name;
-        document.getElementById('pageSubtitle').innerText = course.lecturer + ' • ' + course.schedule;
+        document.getElementById('pageSubtitle').innerText = course.lecturer + ' • Jadwal: ' + course.schedule;
         
         renderMeetings();
+    }
+
+    function toggleCourseView() {
+        showAllCourses = !showAllCourses;
+        renderDashboard();
     }
 
     // --- LOGIC DASHBOARD & COURSES ---
     function renderDashboard() {
         const list = document.getElementById('courseList');
         const empty = document.getElementById('emptyDashboard');
+        const btnToggle = document.getElementById('btnToggleCourses');
         list.innerHTML = '';
         
         let totalPresence = 0;
         let totalMeetings = 0;
 
-        if (appData.courses.length === 0) {
+        const namaHariList = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+        const selectedDayName = namaHariList[selectedGlobalDate.getDay()];
+        const displayDay = selectedDayName.charAt(0).toUpperCase() + selectedDayName.slice(1);
+
+        appData.courses.forEach(c => {
+            let myPresence = c.meetings.filter(m => m.myStatus === 'Hadir').length;
+            totalPresence += myPresence;
+            totalMeetings += c.meetings.length;
+        });
+
+        let filteredCourses = appData.courses;
+        if (!showAllCourses) {
+            btnToggle.innerText = "Lihat Semua";
+            filteredCourses = appData.courses.filter(c => c.schedule.toLowerCase().includes(selectedDayName));
+        } else {
+            btnToggle.innerText = "Hanya Hari Ini";
+        }
+
+        if (filteredCourses.length === 0) {
             empty.style.display = 'block';
+            if (appData.courses.length === 0) {
+                empty.innerHTML = "<p>Belum ada mata kuliah yang didaftarkan.</p>";
+            } else {
+                empty.innerHTML = `<p>Tidak ada jadwal kelas pada hari <b>${displayDay}</b>.</p>`;
+            }
         } else {
             empty.style.display = 'none';
-            appData.courses.forEach(c => {
+            filteredCourses.forEach(c => {
                 let myPresence = c.meetings.filter(m => m.myStatus === 'Hadir').length;
                 let totalC = c.meetings.length;
                 let percent = totalC > 0 ? Math.round((myPresence / totalC) * 100) : 0;
                 
-                totalPresence += myPresence;
-                totalMeetings += totalC;
                 let barColor = percent >= 75 ? 'var(--success)' : (percent >= 50 ? 'var(--warning)' : 'var(--danger)');
 
                 const card = document.createElement('div');
@@ -527,7 +694,7 @@
                         <div class="c-name">${c.name}</div>
                         <button onclick="deleteCourse(${c.id})" style="border:none; background:none; color:#cbd5e1; font-size:1.5rem; cursor:pointer; padding:0 10px;">&times;</button>
                     </div>
-                    <div class="c-lecturer">👨‍🏫 ${c.lecturer}</div>
+                    <div class="c-lecturer">👨‍🏫 ${c.lecturer} | ⏰ ${c.schedule}</div>
                     <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-top:15px;">   <span>Kehadiran: <b>${percent}%</b></span>
                         <span>${c.meetings.length} Pertemuan</span>
                     </div>
@@ -536,6 +703,7 @@
                 list.appendChild(card);
             });
         }
+
         const globalPercent = totalMeetings > 0 ? Math.round((totalPresence / totalMeetings) * 100) : 0;
         document.getElementById('totalPercentage').innerText = globalPercent + '%';
     }
@@ -628,7 +796,7 @@
         }
     }
 
-    // --- LOGIC PERTEMUAN (DENGAN EDIT & DELETE) ---
+    // --- LOGIC PERTEMUAN (ABSEN) ---
     function renderMeetings() {
         const course = appData.courses.find(c => c.id === currentCourseId);
         const list = document.getElementById('meetingList');
@@ -639,6 +807,7 @@
             empty.style.display = 'block';
         } else {
             empty.style.display = 'none';
+            
             course.meetings.forEach((m, index) => {
                 const date = new Date(m.date).toLocaleDateString('id-ID', {day: 'numeric', month:'short'});
                 
@@ -646,9 +815,9 @@
                 div.className = `meeting-card status-${m.myStatus}`;
                 div.innerHTML = `
                     <div class="m-content">
-                        <div class="m-date">${date} • ${m.label}</div>
-                        <div class="m-title">Topik: ${m.topic}</div>
-                        <div class="m-topic" style="color:var(--subtext);">Dosen: ${m.lecturerStatus === 'Hadir' ? 'Masuk' : 'Tidak Masuk'}</div>
+                        <div class="m-title" style="color:var(--primary); font-size: 1.1rem; margin-bottom: 2px;">${m.label}</div>
+                        <div class="m-date">${date} • Dosen: ${m.lecturerStatus === 'Hadir' ? 'Masuk' : 'Tidak Masuk'}</div>
+                        <div class="m-topic" style="color:var(--subtext); font-size: 0.85rem; margin-top:4px;">Catatan: ${m.topic}</div>
                     </div>
                     <div class="m-actions">
                         <div class="status-pill status-${m.myStatus}">${m.myStatus}</div>
@@ -658,7 +827,7 @@
                         </div>
                     </div>
                 `;
-                list.insertBefore(div, list.firstChild);
+                list.appendChild(div);
             });
         }
     }
@@ -676,8 +845,8 @@
 
     function prepareAddMeeting() {
         editingIndex = -1;
-        document.getElementById('modalTitle').innerText = "Catat Pertemuan Baru";
-        document.getElementById('btnSaveMeeting').innerText = "Simpan Catatan";
+        document.getElementById('modalTitle').innerText = "Isi Absen Kelas";
+        document.getElementById('btnSaveMeeting').innerText = "Simpan Absen";
         
         const c = appData.courses.find(c => c.id === currentCourseId);
         document.getElementById('inputMeetLabel').value = "Pertemuan " + (c.meetings.length + 1);
@@ -698,14 +867,14 @@
         const c = appData.courses.find(c => c.id === currentCourseId);
         const m = c.meetings[index];
 
-        document.getElementById('modalTitle').innerText = "Edit Data Pertemuan";
+        document.getElementById('modalTitle').innerText = "Edit Data Absen";
         document.getElementById('btnSaveMeeting').innerText = "Simpan Perubahan";
 
         document.getElementById('inputMeetLabel').value = m.label;
         document.getElementById('inputMeetDate').value = m.date;
         document.getElementById('inputMyStatus').value = m.myStatus;
         document.getElementById('inputLecturerStatus').value = m.lecturerStatus;
-        document.getElementById('inputMeetTopic').value = m.topic;
+        document.getElementById('inputMeetTopic').value = m.topic === "-" ? "" : m.topic;
 
         openModal('modal-meeting');
     }
@@ -717,7 +886,7 @@
         const myStatus = document.getElementById('inputMyStatus').value;
         const lecStatus = document.getElementById('inputLecturerStatus').value;
         
-        if (label && date) {
+        if (date) {
             const c = appData.courses.find(c => c.id === currentCourseId);
             
             const meetingData = { 
@@ -735,25 +904,30 @@
             closeModals(); 
             renderMeetings();
             renderDashboard();
-            renderDailyAttendance(); // Pastikan update jika data diedit
+            renderDailyAttendance();
         } else {
-            alert("Mohon isi Label Pertemuan dan Tanggal.");
+            alert("Mohon pastikan Tanggal sudah diisi.");
         }
     }
 
     function deleteMeeting(index) {
-        if(confirm("Yakin ingin menghapus catatan pertemuan ini?")) {
+        if(confirm("Yakin ingin menghapus catatan absen ini? (Catatan pertemuan di bawahnya akan naik urutannya)")) {
             const c = appData.courses.find(c => c.id === currentCourseId);
             c.meetings.splice(index, 1);
+            
+            c.meetings.forEach((m, idx) => {
+                m.label = "Pertemuan " + (idx + 1);
+            });
+
             save();
             renderMeetings();
             renderDashboard();
-            renderDailyAttendance(); // Update list di dashboard kalender
+            renderDailyAttendance(); 
         }
     }
 
     function deleteCourse(id) {
-        if(confirm("Hapus mata kuliah ini dari jurnal?")) {
+        if(confirm("Hapus mata kuliah ini secara permanen dari jurnal?")) {
             appData.courses = appData.courses.filter(c => c.id !== id);
             save(); renderDashboard();
             renderDailyAttendance();
